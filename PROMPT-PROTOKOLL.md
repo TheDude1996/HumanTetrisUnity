@@ -233,3 +233,9 @@ Drei Chats im Projektordner: der Hauptchat („Claude zum PATH hinzufügen“, g
 **Prompt:** (Screenshot: Karte verdeckt das „H“ im Titel) „man sieht das "H" in dem titel immer noch nicht. verschieben die beiden tabellen noch weiter nach links“
 
 **Umsetzung:** Die Rechnung davor ging von 16:9 aus, das Game-Fenster war aber breiter, und der Titel beginnt bei x = -682 (nicht -565). Die Karten hängen jetzt am linken Bildrand (16 Einheiten Abstand, 256 × 280, Schrift 24), dafür ist `MainMenu` auf den ganzen Canvas gezogen (die übrigen Kinder sind mittig verankert und bleiben an ihrem Platz).
+
+### 36. Spielernamen aus name.txt
+
+**Prompt:** „wir möchten die player nummern mit namen verknüpfen, die namen sollen als .txt in den playerordnern gespeichert werden, und im spieler menu sowie in der bestenliste ausgegeben werden, die .txt wird vom pipline tool mit in den ordner gelegt, sie wird wie folgt aussehen NAME.txt, sollen wir den namen in die datei oder als name nutzen“
+
+**Umsetzung:** Empfehlung: fester Dateiname `name.txt`, Name in der ersten Zeile (UTF-8), weil Dateinamen keine Zeichen wie `/ : ? *` erlauben und Umlaute je nach Tool kaputtgehen. `PlayerDataManager.GetPlayerName(player)` liest die Datei (zwischengespeichert, REFRESH liest neu); gibt es keine `name.txt`, aber eine andere `.txt`, gilt deren Dateiname als Name. `GetDisplayName(player, maxLength)` kürzt mit „…“ und schützt per `<noparse>` vor Rich-Text im Namen; ohne Name bleibt es bei „P0004“. Spielerkarte: „Name  #0004“, Bestenliste: Name statt „P0004“ (`LeaderboardTable.maxNameLength` = 8). Die Pipeline (`gui_app.py`) schreibt die Datei noch nicht.

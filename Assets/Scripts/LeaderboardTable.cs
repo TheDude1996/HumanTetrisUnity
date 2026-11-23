@@ -15,6 +15,8 @@ public class LeaderboardTable : MonoBehaviour
     public string mode = GameSettings.KinectId;
     [Tooltip("Anzahl der Plätze")]
     public int count = 5;
+    [Tooltip("Längere Spielernamen (name.txt) werden mit … gekürzt, damit sie nicht in die SCORE-Spalte laufen")]
+    public int maxNameLength = 8;
 
     private const string Lime = "#9EFF00";
     private const string Dim = "#8A8FB0";
@@ -46,7 +48,7 @@ public class LeaderboardTable : MonoBehaviour
             bool selected = r.player == data.SelectedPlayer;
             if (selected) sb.Append("<color=").Append(Lime).Append(">");
             sb.Append(i + 1)
-              .Append("<pos=13%>P").Append(PlayerDataManager.GetPlayerNumberText(r.player))
+              .Append("<pos=13%>").Append(data.GetDisplayName(r.player, maxNameLength))
               .Append("<pos=55%>").Append(r.score);
             if (selected) sb.Append("</color>");
         }

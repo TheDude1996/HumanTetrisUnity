@@ -121,7 +121,11 @@ public class MainMenu : MonoBehaviour {
             return;
         }
 
-        string text = "PLAYER " + PlayerDataManager.GetPlayerNumberText(data.SelectedPlayer);
+        // Mit name.txt: "Jörg  #0004", sonst wie bisher "PLAYER 0004"
+        string number = PlayerDataManager.GetPlayerNumberText(data.SelectedPlayer);
+        string text = data.GetPlayerName(data.SelectedPlayer) != null
+            ? data.GetDisplayName(data.SelectedPlayer, 16) + "  <size=70%>#" + number + "</size>"
+            : "PLAYER " + number;
         if (data.HeadLoading) text += "  (loading...)";
         else if (data.HeadTemplate == null) text += "  (no scan)";
 

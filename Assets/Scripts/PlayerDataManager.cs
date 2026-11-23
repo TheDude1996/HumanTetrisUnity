@@ -9,6 +9,7 @@ using UnityEngine;
 //
 // Aufbau des Netzwerkordners (Pfad steht in HumanTetris_config.json im Spielordner):
 //   <scansRoot>\Playermodell_0004\PlayerHead.glb Kopf-Scan des Spielers (von der Pipeline; erste .glb im Ordner)
+//   <scansRoot>\Playermodell_0004\name.txt       Name des Spielers, erste Zeile, UTF-8 (von der Pipeline; optional)
 //   <scansRoot>\Playermodell_0004\sample.wav     Sprachaufnahme des Spielers (vom Spiel zurückgesichert)
 //   <scansRoot>\Playermodell_0004\highscore.json alle Runden + bester Score des Spielers (vom Spiel)
 //   <scansRoot>\leaderboard.json                 globale Bestenliste über alle Spieler (vom Spiel)
@@ -22,6 +23,7 @@ public class PlayerDataManager : MonoBehaviour
     public const string SampleFileName = "sample.wav";
     public const string HighscoreFileName = "highscore.json";
     public const string LeaderboardFileName = "leaderboard.json";
+    public const string NameFileName = "name.txt";
 
     [Serializable]
     public class Config
@@ -167,6 +169,7 @@ public class PlayerDataManager : MonoBehaviour
     public void RefreshPlayers()
     {
         LastError = null;
+        playerNames.Clear(); // Namen neu einlesen (Pipeline kann name.txt nachgeliefert/geändert haben)
         try
         {
             if (!Directory.Exists(ScansRoot))
@@ -204,6 +207,56 @@ public class PlayerDataManager : MonoBehaviour
     {
         var match = System.Text.RegularExpressions.Regex.Match(folderName ?? "", @"(\d+)$");
         return match.Success ? match.Groups[1].Value : folderName;
+    }
+
+    // ---------------- Spielernamen (name.txt) ----------------
+    //
+    // Die Pipeline legt name.txt in den Spieler-Ordner: erste Zeile = Name, UTF-8.
+    // Gibt es keine name.txt, aber eine andere .txt, gilt deren Dateiname als Name ("Jörg.txt" -> "Jörg").
+    // Ergebnis wird zwischengespeichert (Netzwerkordner), RefreshPlayers() leert den Speicher.
+
+    private readonly Dictionary<string, string> playerNames = new Dictionary<string, string>();
+
+    // Name des Spielers oder null, wenn keiner hinterlegt ist
+    public string GetPlayerName(string player)
+    {
+        if (string.IsNullOrEmpty(player)) return null;
+        if (playerNames.TryGetValue(player, out string cached)) return cached;
+
+        string name = null;
+        try
+        {
+            string folder = Path.Combine(ScansRoot, player);
+            string file = Path.Combine(folder, NameFileName);
+            if (File.Exists(file))
+            {
+                name = File.ReadLines(file, System.Text.Encoding.UTF8).FirstOrDefault();
+            }
+            else if (Directory.Exists(folder))
+            {
+                string other = Directory.GetFiles(folder, "*.txt").OrderBy(f => f).FirstOrDefault();
+                if (other != null) name = Path.GetFileNameWithoutExtension(other);
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("Name von Spieler " + player + " konnte nicht gelesen werden: " + e.Message);
+        }
+
+        name = name?.Trim().TrimStart('﻿').Trim();
+        if (string.IsNullOrEmpty(name)) name = null;
+        playerNames[player] = name;
+        return name;
+    }
+
+    // Name für die Anzeige; ohne name.txt "P0004". maxLength > 0 kürzt lange Namen mit "…".
+    // Rich-Text-Zeichen im Namen werden nicht ausgewertet (<noparse>).
+    public string GetDisplayName(string player, int maxLength = 0)
+    {
+        string name = GetPlayerName(player);
+        if (name == null) return "P" + GetPlayerNumberText(player);
+        if (maxLength > 0 && name.Length > maxLength) name = name.Substring(0, Mathf.Max(1, maxLength - 1)).TrimEnd() + "…";
+        return "<noparse>" + name.Replace("</noparse>", "") + "</noparse>";
     }
 
     public void SelectPlayer(string player)
