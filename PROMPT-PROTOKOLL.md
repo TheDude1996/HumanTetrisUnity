@@ -239,3 +239,15 @@ Drei Chats im Projektordner: der Hauptchat („Claude zum PATH hinzufügen“, g
 **Prompt:** „wir möchten die player nummern mit namen verknüpfen, die namen sollen als .txt in den playerordnern gespeichert werden, und im spieler menu sowie in der bestenliste ausgegeben werden, die .txt wird vom pipline tool mit in den ordner gelegt, sie wird wie folgt aussehen NAME.txt, sollen wir den namen in die datei oder als name nutzen“
 
 **Umsetzung:** Empfehlung: fester Dateiname `name.txt`, Name in der ersten Zeile (UTF-8), weil Dateinamen keine Zeichen wie `/ : ? *` erlauben und Umlaute je nach Tool kaputtgehen. `PlayerDataManager.GetPlayerName(player)` liest die Datei (zwischengespeichert, REFRESH liest neu); gibt es keine `name.txt`, aber eine andere `.txt`, gilt deren Dateiname als Name. `GetDisplayName(player, maxLength)` kürzt mit „…“ und schützt per `<noparse>` vor Rich-Text im Namen; ohne Name bleibt es bei „P0004“. Spielerkarte: „Name  #0004“, Bestenliste: Name statt „P0004“ (`LeaderboardTable.maxNameLength` = 8). Die Pipeline (`gui_app.py`) schreibt die Datei noch nicht.
+
+### 37. Neuer Stand von GitHub und Test-Build
+
+**Prompt:** „clone den aktuellsten stand aus gibhub“, dann „mach einen neuen Test-Build“
+
+**Umsetzung:** Kein neuer Clone, sondern `git pull` auf `feature/grafik-audio-spielerdaten` (9 neue Commits bis `bd36b90`). Build über Unity-MCP (`manage_build`, Windows 64, Development) nach `projektwoche/TestBuild`. Dass `HumanTetris.exe` gleich bleibt, ist normal (Unity-Starter; das Spiel steckt in `HumanTetris_Data`).
+
+### 38. Immer Vollbild, Kinect-Fehlermeldung ausgeblendet
+
+**Prompt:** „es geht nicht auf fullscreen“, dann „Yes, force it“ und „wie krige ich die kinekt fehjlermeldung ausgeblendet“
+
+**Umsetzung:** Unity hatte in der Registry den Fenstermodus 1280 × 720 gespeichert, der die Projekteinstellung überschreibt. Neues Skript `ForceFullscreen.cs` (`RuntimeInitializeOnLoadMethod`, nur im Build) setzt beim Start `FullScreenWindow` in nativer Auflösung und schaltet die rote Fehlerkonsole von Development-Builds ab (`Debug.developerConsoleEnabled = false`), die ohne Kinect „NuiInitialize Failed“ zeigte. Fehler stehen weiter in `Player.log`.
