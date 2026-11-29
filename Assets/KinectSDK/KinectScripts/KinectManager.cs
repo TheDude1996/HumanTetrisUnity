@@ -1301,11 +1301,7 @@ public class KinectManager : MonoBehaviour
 			}
 		}
 		
-		// Kill the program with ESC.
-		if(Input.GetKeyDown(KeyCode.Escape))
-		{
-			Application.Quit();
-		}
+		// Original SDK code quit the program on ESC here. Removed: ESC opens the pause menu (PauseMenu.cs).
 	}
 	
 	// Make sure to kill the Kinect on quitting.

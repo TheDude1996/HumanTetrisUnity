@@ -40,23 +40,54 @@ public class WavUtility
 
     public static AudioClip ToAudioClip(byte[] fileBytes, int offsetSamples = 0, string name = "wav")
     {
-        //string riff = Encoding.ASCII.GetString (fileBytes, 0, 4);
-        //string wave = Encoding.ASCII.GetString (fileBytes, 8, 4);
-        int subchunk1 = BitConverter.ToInt32(fileBytes, 16);
-        UInt16 audioFormat = BitConverter.ToUInt16(fileBytes, 20);
+        if (fileBytes == null || fileBytes.Length < 12 ||
+            Encoding.ASCII.GetString(fileBytes, 0, 4) != "RIFF" || Encoding.ASCII.GetString(fileBytes, 8, 4) != "WAVE")
+        {
+            Debug.LogError("WAV: keine gültige RIFF/WAVE-Datei.");
+            return null;
+        }
+
+        // Chunks der Reihe nach durchgehen. Viele Audio-Programme schreiben zusätzliche Chunks
+        // (z. B. LIST mit Metadaten) zwischen "fmt " und "data"; die werden übersprungen.
+        int fmtPos = -1, dataPos = -1, dataSize = 0;
+        int pos = 12;
+        while (pos + 8 <= fileBytes.Length)
+        {
+            string id = Encoding.ASCII.GetString(fileBytes, pos, 4);
+            int size = BitConverter.ToInt32(fileBytes, pos + 4);
+            if (id == "fmt ") fmtPos = pos + 8;
+            else if (id == "data")
+            {
+                dataPos = pos + 4; // zeigt auf das Größenfeld, wie es die Convert-Methoden erwarten
+                dataSize = Math.Min(size, fileBytes.Length - (pos + 8));
+                if (size != dataSize) Array.Copy(BitConverter.GetBytes(dataSize), 0, fileBytes, pos + 4, 4);
+                break;
+            }
+            if (size < 0) break;
+            pos += 8 + size + (size & 1);
+        }
+        if (fmtPos < 0 || dataPos < 0)
+        {
+            Debug.LogError("WAV: fmt- oder data-Chunk nicht gefunden.");
+            return null;
+        }
+
+        UInt16 audioFormat = BitConverter.ToUInt16(fileBytes, fmtPos);
 
         // NB: Only uncompressed PCM wav files are supported.
         string formatCode = FormatCode(audioFormat);
-        Debug.AssertFormat(audioFormat == 1 || audioFormat == 65534, "Detected format code '{0}' {1}, but only PCM and WaveFormatExtensable uncompressed formats are currently supported.", audioFormat, formatCode);
+        if (audioFormat != 1 && audioFormat != 65534)
+        {
+            Debug.LogError("WAV: Format " + audioFormat + " " + formatCode + " wird nicht unterstützt, nur unkomprimiertes PCM.");
+            return null;
+        }
 
-        UInt16 channels = BitConverter.ToUInt16(fileBytes, 22);
-        int sampleRate = BitConverter.ToInt32(fileBytes, 24);
-        //int byteRate = BitConverter.ToInt32 (fileBytes, 28);
-        //UInt16 blockAlign = BitConverter.ToUInt16 (fileBytes, 32);
-        UInt16 bitDepth = BitConverter.ToUInt16(fileBytes, 34);
+        UInt16 channels = BitConverter.ToUInt16(fileBytes, fmtPos + 2);
+        int sampleRate = BitConverter.ToInt32(fileBytes, fmtPos + 4);
+        UInt16 bitDepth = BitConverter.ToUInt16(fileBytes, fmtPos + 14);
 
-        int headerOffset = 16 + 4 + subchunk1 + 4;
-        int subchunk2 = BitConverter.ToInt32(fileBytes, headerOffset);
+        int headerOffset = dataPos;
+        int subchunk2 = dataSize;
         //Debug.LogFormat ("riff={0} wave={1} subchunk1={2} format={3} channels={4} sampleRate={5} byteRate={6} blockAlign={7} bitDepth={8} headerOffset={9} subchunk2={10} filesize={11}", riff, wave, subchunk1, formatCode, channels, sampleRate, byteRate, blockAlign, bitDepth, headerOffset, subchunk2, fileBytes.Length);
 
         float[] data;

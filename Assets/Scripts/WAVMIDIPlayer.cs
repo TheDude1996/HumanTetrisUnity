@@ -139,7 +139,7 @@ public class MidiWavPlayer : MonoBehaviour
         }
 
         sampleClip = PrepareSample(sampleClip);
-        Debug.Log("WAV geladen: " + wavFileName + " (aufbereitet: " + sampleClip.length.ToString("0.00") + " s)");
+        Debug.Log("WAV geladen: " + cleanWavPath + " (aufbereitet: " + sampleClip.length.ToString("0.00") + " s)");
         yield return null;
 
         // --- 2. MIDI LADEN ---

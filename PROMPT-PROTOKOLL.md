@@ -251,3 +251,15 @@ Drei Chats im Projektordner: der Hauptchat („Claude zum PATH hinzufügen“, g
 **Prompt:** „es geht nicht auf fullscreen“, dann „Yes, force it“ und „wie krige ich die kinekt fehjlermeldung ausgeblendet“
 
 **Umsetzung:** Unity hatte in der Registry den Fenstermodus 1280 × 720 gespeichert, der die Projekteinstellung überschreibt. Neues Skript `ForceFullscreen.cs` (`RuntimeInitializeOnLoadMethod`, nur im Build) setzt beim Start `FullScreenWindow` in nativer Auflösung und schaltet die rote Fehlerkonsole von Development-Builds ab (`Debug.developerConsoleEnabled = false`), die ohne Kinect „NuiInitialize Failed“ zeigte. Fehler stehen weiter in `Player.log`.
+
+### 39. sample.wav von Spieler 8 wird nicht geladen
+
+**Prompt:** „wie muss das sample i, player ordner heißen“, dann „teste warum das sample.wac bei ülayer 8 nicht geöaden wird starte dafür die exe sichtbar“
+
+**Umsetzung:** Name `sample.wav` im Spieler-Ordner war richtig. Die Datei (PCM, 16 Bit, Stereo) hatte aber einen `LIST`-Chunk vor den Audiodaten; `WavUtility` las die Daten fest hinter `fmt ` und bekam so 0 s Audio (Player.log: „aufbereitet: 0.00 s“, Asserts sind im Build stumm). `WavUtility.ToAudioClip` geht jetzt die Chunks durch und meldet ungültige Dateien im Log.
+
+### 40. Esc beendet das Spiel statt Pausenmenü
+
+**Prompt:** „es stürzt beim esc drücken ab anstatt das menü zu öffnen wav geht jetzt“
+
+**Umsetzung:** Kein Absturz: `KinectManager.Update` (Original-SDK) rief bei Esc `Application.Quit()` auf, entfernt. Außerdem `PauseMenu` abgesichert: zwei Komponenten in `Tetris.unity` reagierten beide auf Esc (gemeinsamer `static`-Zustand, ein Wechsel pro Frame), und „Hauptmenü“ setzt `Time.timeScale` wieder auf 1.
